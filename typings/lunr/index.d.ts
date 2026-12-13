@@ -35,6 +35,15 @@ declare global {
     type Fields = "text" | "title" | "tags"
 
     /**
+     * Token set internals used for node minimization
+     */
+    interface TokenSet {
+      _str?: string
+      final: boolean
+      edges: Record<string, { id: number }>
+    }
+
+    /**
      * Index - expose inverted index
      */
     interface Index {

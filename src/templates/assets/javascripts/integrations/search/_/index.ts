@@ -68,6 +68,25 @@ export interface SearchResult {
  * ------------------------------------------------------------------------- */
 
 /**
+ * Prevent Lunr from merging distinct token set nodes (olivernn/lunr.js#503).
+ * Each label is one UTF-16 code unit. Terminate each decimal ID so the next
+ * label can't be mistaken for another digit of that ID.
+ *
+ * @returns Unique key for this node's final flag and outgoing edges
+ */
+function tokenSetKey(this: lunr.TokenSet): string {
+  const { _str: cached } = this
+  if (cached)
+    return cached
+
+  let key = this.final ? "1" : "0"
+  for (const label of Object.keys(this.edges).sort())
+    key += `${label}${this.edges[label].id}:`
+
+  return key
+}
+
+/**
  * Extract hyphenated query terms
  *
  * A hyphen is a separator for Chinese search, but it also commonly joins
@@ -314,6 +333,9 @@ export class Search {
     /* Set up document map and options */
     this.map = setupSearchDocumentMap(docs)
     this.options = options
+
+    /* Install the key fix only in the search worker */
+    lunr.TokenSet.prototype.toString = tokenSetKey
 
     /* Set up document index */
     this.index = lunr(function () {

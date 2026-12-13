@@ -197,3 +197,34 @@ void test("prioritizes an exact phrase over a partial title match", () => {
     "docs/desktop/#x"
   )
 })
+
+void test("preserves numeric branches when expanding a prefix", () => {
+  const tokens = lunr.TokenSet as typeof lunr.TokenSet & { _nextId: number }
+  const next = tokens._nextId
+  try {
+    // With leaf ID 3, a0 and a1 give node "a" the key 00313.
+    // Pad the trie so the "0" edge of "write" points to node 313.
+    tokens._nextId = 1
+    const search = new Search({
+      config: {
+        lang: ["en"],
+        separator: "\\s+",
+        pipeline: [],
+        fields: {
+          title: { boost: 1e3 },
+          text: { boost: 1e0 },
+          tags: { boost: 1e6 }
+        }
+      },
+      docs: [{
+        location: "storage/",
+        title: "a0 a1",
+        text: `${"b".repeat(303)} write0x`
+      }],
+      options: { suggest: false }
+    })
+    assert.equal(search.search("write").items[0][0].location, "storage/")
+  } finally {
+    tokens._nextId = next
+  }
+})

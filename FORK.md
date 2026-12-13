@@ -26,6 +26,13 @@ These changes retain Lunr's normal field boosts, query syntax, prefix search,
 stemming, and stop-word handling. They correct specific cases where the query
 transformation, ranking, or navigation behavior produced a misleading result.
 
+### Numeric token collisions
+
+The search worker separates node IDs in Lunr's token set keys to prevent
+[distinct branches from being merged](https://github.com/olivernn/lunr.js/issues/503).
+Without this fix, a prefix query can expand to a nonexistent term and discard
+all results. The failure depends on the other terms in the index.
+
 ### Chinese query segmentation
 
 A continuous run of Han characters is segmented from left to right using the
